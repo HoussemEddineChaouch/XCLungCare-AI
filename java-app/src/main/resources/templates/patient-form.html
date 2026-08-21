@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <title>Patient Form — MedScan AI</title>
+    <link rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body class="bg-light">
+<div class="d-flex">
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+
+    <div class="flex-grow-1 p-4">
+        <div class="mb-3">
+            <a th:href="@{/patients}" class="btn btn-outline-secondary btn-sm">
+                <i class="fa fa-arrow-left me-1"></i>Back to patients
+            </a>
+        </div>
+
+        <div class="card mx-auto" style="max-width:600px;">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"
+                    th:text="${patient.id == null} ? 'Add patient' : 'Edit patient'">
+                </h5>
+            </div>
+            <div class="card-body">
+
+                <!-- ADD form -->
+                <form th:if="${patient.id == null}"
+                      method="post"
+                      th:action="@{/patients/save}"
+                      th:object="${patient}">
+
+                    <input type="hidden" th:field="*{id}">
+
+                    <div class="mb-3">
+                        <label for="prenomAdd" class="form-label fw-semibold">First name</label>
+                        <input type="text" id="prenomAdd" class="form-control"
+                               th:field="*{prenom}"
+                               th:classappend="${#fields.hasErrors('prenom')} ? ' is-invalid'">
+                        <div class="invalid-feedback" th:if="${#fields.hasErrors('prenom')}"
+                             th:errors="*{prenom}"></div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="nomAdd" class="form-label fw-semibold">Last name</label>
+                        <input type="text" id="nomAdd" class="form-control"
+                               th:field="*{nom}"
+                               th:classappend="${#fields.hasErrors('nom')} ? ' is-invalid'">
+                        <div class="invalid-feedback" th:if="${#fields.hasErrors('nom')}"
+                             th:errors="*{nom}"></div>
+                    </div>
+
+                    <!--
+                      FIX for date: type="date" requires value in yyyy-MM-dd format.
+                      th:field="*{dateNaissance}" on a LocalDate works correctly
+                      BUT only when the field type is "date" — which it is here.
+                      For ADD this is fine as-is.
+                    -->
+                    <div class="mb-3">
+                        <label for="dateNaissanceAdd" class="form-label fw-semibold">Date of birth</label>
+                        <input type="date" id="dateNaissanceAdd" class="form-control"
+                               th:field="*{dateNaissance}"
+                               th:classappend="${#fields.hasErrors('dateNaissance')} ? ' is-invalid'">
+                        <div class="invalid-feedback" th:if="${#fields.hasErrors('dateNaissance')}"
+                             th:errors="*{dateNaissance}"></div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="genderAdd" class="form-label fw-semibold">Gender</label>
+                        <select id="genderAdd" class="form-select" th:field="*{gender}">
+                            <option value="">-- select --</option>
+                            <option value="M">Male</option>
+                            <option value="F">Female</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="phoneAdd" class="form-label fw-semibold">Phone</label>
+                        <input type="text" id="phoneAdd" class="form-control" th:field="*{phone}">
+                    </div>
+
+                    <div class="d-flex gap-2 mt-4">
+                        <button type="submit" class="btn btn-success px-4">
+                            <i class="fa fa-save me-1"></i>Save patient
+                        </button>
+                        <a th:href="@{/patients}" class="btn btn-secondary">Cancel</a>
+                    </div>
+                </form>
+
+                <!-- EDIT form -->
+                <!--
+                  FIX for date pre-fill on EDIT:
+                  th:field="*{dateNaissance}" on a LocalDate with type="date" does NOT
+                  always pre-fill correctly in Thymeleaf when the model has a LocalDate.
+                  Solution: use th:value with #temporals.format to force yyyy-MM-dd format,
+                  and use name= instead of th:field= for the date input only.
+                  All other fields still use th:field normally.
+                -->
+                <form th:unless="${patient.id == null}"
+                      method="post"
+                      th:action="@{/patients/update}"
+                      th:object="${patient}">
+
+                    <input type="hidden" th:field="*{id}">
+
+                    <div class="mb-3">
+                        <label for="prenomEdit" class="form-label fw-semibold">First name</label>
+                        <input type="text" id="prenomEdit" class="form-control"
+                               th:field="*{prenom}"
+                               th:classappend="${#fields.hasErrors('prenom')} ? ' is-invalid'">
+                        <div class="invalid-feedback" th:if="${#fields.hasErrors('prenom')}"
+                             th:errors="*{prenom}"></div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="nomEdit" class="form-label fw-semibold">Last name</label>
+                        <input type="text" id="nomEdit" class="form-control"
+                               th:field="*{nom}"
+                               th:classappend="${#fields.hasErrors('nom')} ? ' is-invalid'">
+                        <div class="invalid-feedback" th:if="${#fields.hasErrors('nom')}"
+                             th:errors="*{nom}"></div>
+                    </div>
+
+                    <!--
+                      DATE FIX:
+                      Do NOT use th:field here — it does not format LocalDate to yyyy-MM-dd reliably.
+                      Use name="dateNaissance" + th:value with #temporals.format explicitly.
+                      This guarantees the browser date picker is pre-filled correctly.
+                    -->
+                    <div class="mb-3">
+                        <label for="dateNaissanceEdit" class="form-label fw-semibold">Date of birth</label>
+                        <input type="date"
+                               id="dateNaissanceEdit"
+                               name="dateNaissance"
+                               class="form-control"
+                               th:value="${patient.dateNaissance != null} ? ${#temporals.format(patient.dateNaissance, 'yyyy-MM-dd')} : ''">
+                        <div class="invalid-feedback" th:if="${#fields.hasErrors('dateNaissance')}"
+                             th:errors="*{dateNaissance}"></div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="genderEdit" class="form-label fw-semibold">Gender</label>
+                        <select id="genderEdit" class="form-select" th:field="*{gender}">
+                            <option value="">-- select --</option>
+                            <option value="M" th:selected="${patient.gender == 'M'}">Male</option>
+                            <option value="F" th:selected="${patient.gender == 'F'}">Female</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="phoneEdit" class="form-label fw-semibold">Phone</label>
+                        <input type="text" id="phoneEdit" class="form-control" th:field="*{phone}">
+                    </div>
+
+                    <div class="d-flex gap-2 mt-4">
+                        <button type="submit" class="btn btn-success px-4">
+                            <i class="fa fa-save me-1"></i>Save patient
+                        </button>
+                        <a th:href="@{/patients}" class="btn btn-secondary">Cancel</a>
+                    </div>
+                </form>
+
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

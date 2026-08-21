@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <title>Scans — MedScan AI</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+<div class="d-flex">
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+
+    <div class="flex-grow-1 p-4">
+        <h3>Scans</h3>
+        <p class="text-muted small">Upload chest X-rays and run AI analysis</p>
+
+        <!-- Upload form — patient + image only, no tags -->
+        <div class="card mb-4 p-3">
+            <form method="post" th:action="@{/scans/upload}" enctype="multipart/form-data">
+                <div class="row align-items-end g-3">
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Patient</label>
+                        <select name="patientId" class="form-select" required>
+                            <option value="">Select patient...</option>
+                            <option th:each="p : ${patients.content}"
+                                    th:value="${p.id}"
+                                    th:text="${p.prenom + ' ' + p.nom}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">X-ray image</label>
+                        <input type="file" name="imageFile" class="form-control"
+                               accept="image/*" required>
+                    </div>
+                    <div class="col-md-4">
+                        <button type="submit" class="btn btn-success w-100">
+                            <i class="fa fa-upload me-1"></i>Upload &amp; Analyse
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <div class="row">
+
+            <!-- LEFT: scan list -->
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-header fw-semibold">
+                        All scans (<span th:text="${scans.totalElements}">0</span>)
+                    </div>
+                    <div class="card-body p-0">
+
+                        <div th:if="${scans.isEmpty()}"
+                             class="text-center text-muted py-4 small">
+                            No scans yet.
+                        </div>
+
+                        <div th:each="s : ${scans.content}">
+                            <a th:href="@{/scans/{id}(id=${s.id})}"
+                               class="d-block text-decoration-none p-3 border-bottom"
+                               th:style="${(selectedScan != null and selectedScan.id == s.id) ?
+                                          'background:#f0faf5; border-left:3px solid #1D9E75' : ''}">
+
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="fw-semibold text-dark"
+                                          th:text="${s.patient.prenom + ' ' + s.patient.nom}"></span>
+                                    <span th:if="${s.status == 'PENDING'}"
+                                          class="badge bg-secondary" th:text="${s.status}"></span>
+                                    <span th:if="${s.status == 'ANALYZED'}"
+                                          class="badge bg-info" th:text="${s.status}"></span>
+                                    <span th:if="${s.status == 'REVIEWED'}"
+                                          class="badge bg-success" th:text="${s.status}"></span>
+                                </div>
+
+                                <div class="small mt-1">
+                                    <span th:if="${s.aiResult == 'PNEUMONIA'}"
+                                          class="text-danger fw-semibold"
+                                          th:text="${s.aiResult + ' — ' + #numbers.formatDecimal(s.aiConfidence,1,1) + '%'}"></span>
+                                    <span th:if="${s.aiResult == 'NORMAL'}"
+                                          class="text-success fw-semibold"
+                                          th:text="${s.aiResult + ' — ' + #numbers.formatDecimal(s.aiConfidence,1,1) + '%'}"></span>
+                                    <span th:if="${s.aiResult == 'UNKNOWN'}"
+                                          class="text-muted" th:text="${s.aiResult}"></span>
+                                </div>
+
+                                <div class="small text-muted"
+                                     th:text="${#temporals.format(s.scanDate,'dd/MM/yyyy HH:mm')}"></div>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pagination -->
+                <nav th:if="${scans.totalPages > 1}" class="mt-2">
+                    <ul class="pagination pagination-sm">
+                        <li class="page-item" th:classappend="${scans.first} ? 'disabled'">
+                            <a class="page-link"
+                               th:href="@{/scans(page=${scans.number - 1})}">«</a>
+                        </li>
+                        <li class="page-item"
+                            th:each="i : ${#numbers.sequence(0, scans.totalPages - 1)}"
+                            th:classappend="${i == scans.number} ? 'active'">
+                            <a class="page-link"
+                               th:href="@{/scans(page=${i})}"
+                               th:text="${i + 1}"></a>
+                        </li>
+                        <li class="page-item" th:classappend="${scans.last} ? 'disabled'">
+                            <a class="page-link"
+                               th:href="@{/scans(page=${scans.number + 1})}">»</a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+
+            <!-- RIGHT: scan detail panel -->
+            <div class="col-md-8" th:if="${selectedScan != null}">
+                <div class="card">
+                    <div class="card-body">
+
+                        <!-- X-ray image -->
+                        <div class="text-center mb-3 bg-dark rounded p-2">
+                            <img th:if="${selectedScan.imagePath != null}"
+                                 th:src="@{${selectedScan.imagePath}}"
+                                 alt="X-ray"
+                                 class="img-fluid rounded"
+                                 style="max-height:350px;">
+                            <span th:unless="${selectedScan.imagePath != null}"
+                                  class="text-white small">No image available</span>
+                        </div>
+
+                        <!-- Patient info -->
+                        <h5 th:text="${selectedScan.patient.prenom + ' ' + selectedScan.patient.nom}"></h5>
+                        <p class="text-muted small"
+                           th:text="${selectedScan.patient.gender + ' · ' +
+                                     (selectedScan.patient.dateNaissance != null ?
+                                      #temporals.format(selectedScan.patient.dateNaissance,'dd/MM/yyyy') : '—')}"></p>
+
+                        <!-- AI result -->
+                        <div class="mb-3">
+                            <h4 th:if="${selectedScan.aiResult == 'PNEUMONIA'}"
+                                class="text-danger" th:text="${selectedScan.aiResult}"></h4>
+                            <h4 th:if="${selectedScan.aiResult == 'NORMAL'}"
+                                class="text-success" th:text="${selectedScan.aiResult}"></h4>
+                            <h4 th:if="${selectedScan.aiResult == 'UNKNOWN'}"
+                                class="text-muted" th:text="${selectedScan.aiResult}"></h4>
+
+                            <!-- Confidence bar -->
+                            <div class="progress mb-1" style="height:8px;">
+                                <div class="progress-bar"
+                                     th:classappend="${selectedScan.aiResult == 'PNEUMONIA'} ? 'bg-danger' : 'bg-success'"
+                                     role="progressbar"
+                                     th:style="'width:' + ${selectedScan.aiConfidence} + '%'"></div>
+                            </div>
+                            <small class="text-muted"
+                                   th:text="${#numbers.formatDecimal(selectedScan.aiConfidence,1,1) + '% confidence'}"></small>
+                        </div>
+
+                        <!-- Disease tags — shown if already assigned -->
+                        <div class="mb-3"
+                             th:if="${not #lists.isEmpty(selectedScan.diseaseTags)}">
+                            <span class="badge bg-secondary me-1"
+                                  th:each="tag : ${selectedScan.diseaseTags}"
+                                  th:text="${tag.name}"></span>
+                        </div>
+
+                        <!-- Gemini explanation — show if exists -->
+                        <div class="alert alert-light border mb-3"
+                             th:if="${selectedScan.geminiExplanation != null
+                                     and !selectedScan.geminiExplanation.isEmpty()}">
+                            <div class="fw-semibold small text-success mb-1">
+                                <i class="fa fa-robot me-1"></i>AI EXPLANATION
+                            </div>
+                            <p class="small mb-0"
+                               th:text="${selectedScan.geminiExplanation}"></p>
+                        </div>
+
+                        <!-- Gemini button — show only if no explanation yet -->
+                        <form th:if="${selectedScan.geminiExplanation == null
+                                      or selectedScan.geminiExplanation.isEmpty()}"
+                              method="post"
+                              th:action="@{/scans/{id}/explain(id=${selectedScan.id})}">
+                            <button type="submit" class="btn btn-outline-success btn-sm mb-3">
+                                <i class="fa fa-robot me-1"></i>Get AI Explanation
+                            </button>
+                        </form>
+
+                        <!-- Validate form — only if not yet reviewed -->
+                        <div th:if="${selectedScan.status != 'REVIEWED'}">
+                            <form method="post"
+                                  th:action="@{/scans/validate/{id}(id=${selectedScan.id})}">
+
+                                <!-- Disease tags — doctor assigns here -->
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">
+                                        <i class="fa fa-tags me-1 text-secondary"></i>
+                                        Disease Tags
+                                    </label>
+                                    <select name="tagIds" class="form-select" multiple size="4">
+                                        <option th:each="t : ${tags}"
+                                                th:value="${t.id}"
+                                                th:text="${t.name}"></option>
+                                    </select>
+                                    <small class="text-muted">
+                                        Hold Ctrl / Cmd to select multiple tags
+                                    </small>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">
+                                        Doctor notes &amp; final assessment
+                                    </label>
+                                    <textarea name="doctorNotes" class="form-control" rows="3"
+                                              placeholder="Your clinical observations..."></textarea>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">Final diagnosis</label>
+                                    <input type="text" name="finalDiagnosis"
+                                           class="form-control"
+                                           placeholder="e.g. Confirmed Pneumonia">
+                                </div>
+
+                                <div class="d-flex gap-2">
+                                    <button type="submit" class="btn btn-success">
+                                        <i class="fa fa-check me-1"></i>Validate &amp; save
+                                    </button>
+                                    <a th:href="@{/scans/delete/{id}(id=${selectedScan.id})}"
+                                       class="btn btn-danger ms-auto"
+                                       onclick="return confirm('Delete this scan?')">
+                                        <i class="fa fa-trash"></i>
+                                    </a>
+                                </div>
+                            </form>
+                        </div>
+
+                        <!-- Already reviewed -->
+                        <div th:if="${selectedScan.status == 'REVIEWED'}"
+                             class="alert alert-success">
+                            <i class="fa fa-check-circle me-1"></i>
+                            Scan validated.
+                            <a th:href="@{/reports}" class="alert-link ms-2">View report →</a>
+                        </div>
+
+                        <p class="text-muted small mt-3 fst-italic">
+                            AI is decision support. Final diagnosis is the responsibility
+                            of the signing physician.
+                        </p>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT: placeholder when no scan selected -->
+            <div class="col-md-8" th:if="${selectedScan == null}">
+                <div class="card d-flex align-items-center justify-content-center text-muted"
+                     style="min-height:300px;">
+                    <div class="text-center p-4">
+                        <i class="fa fa-x-ray fa-3x mb-3 text-secondary"></i>
+                        <p>Select a scan from the list to view details,<br>
+                            or upload a new X-ray above.</p>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+</body>
+</html>

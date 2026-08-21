@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Dashboard — MedScan AI</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+<div class="d-flex">
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    <div class="flex-grow-1 p-4">
+        <div class="d-flex justify-content-between align-items-start mb-4">
+            <div>
+                <h3>Welcome back, Dr. <span th:text="${doctor.fullName}"></span></h3>
+                <p class="text-muted">Clinical overview</p>
+            </div>
+            <a th:href="@{/scans}" class="btn btn-success">+ New scan analysis</a>
+        </div>
+
+        <!-- KPI Cards (EF4 — computed via @Query, not streams) -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-3">
+                <div class="card p-3">
+                    <div class="text-muted small text-uppercase">Total patients</div>
+                    <h3 th:text="${totalPatients}">0</h3>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card p-3">
+                    <div class="text-muted small text-uppercase">Total scans</div>
+                    <h3 th:text="${totalScans}">0</h3>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card p-3">
+                    <div class="text-muted small text-uppercase">Pneumonia rate</div>
+                    <h3><span th:text="${pneumoniaRate}">0</span>%</h3>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card p-3">
+                    <div class="text-muted small text-uppercase">Analyses today</div>
+                    <h3 th:text="${todayCount}">0</h3>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Scans Table -->
+        <div class="card">
+            <div class="card-header d-flex justify-content-between">
+                <span>Recent scans</span>
+                <a th:href="@{/scans}" class="text-success small">View all</a>
+            </div>
+            <div class="card-body">
+                <div th:if="${recentScans.isEmpty()}" class="text-center text-muted py-3">
+                    No scans yet. Add a patient and upload your first chest X-ray.
+                </div>
+                <table th:unless="${recentScans.isEmpty()}" class="table table-striped">
+                    <thead><tr><th>#</th><th>Patient</th><th>Result</th><th>Confidence</th><th>Status</th><th>Date</th></tr></thead>
+                    <tbody>
+                    <tr th:each="s : ${recentScans}">
+                        <td th:text="${s.id}"></td>
+                        <td th:text="${s.patient.prenom + ' ' + s.patient.nom}"></td>
+                        <td>
+                <span th:classappend="${s.aiResult == 'PNEUMONIA'} ? 'badge bg-danger' : 'badge bg-success'"
+                      th:text="${s.aiResult}"></span>
+                        </td>
+                        <td th:text="${#numbers.formatDecimal(s.aiConfidence,1,1) + '%'}"></td>
+                        <td th:text="${s.status}"></td>
+                        <td th:text="${#temporals.format(s.scanDate, 'dd/MM/yyyy')}"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

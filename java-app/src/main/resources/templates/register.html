@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Register — MedScan AI</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+</head>
+<body class="bg-light d-flex justify-content-center align-items-center" style="min-height:100vh;">
+<div class="card p-4" style="width:500px;">
+    <div class="text-center mb-3"><i class="fa fa-stethoscope text-success fa-2x"></i><h5 class="mt-2">MedScan AI</h5></div>
+    <h5>Create your doctor account</h5>
+    <p class="text-muted small">Start managing patients and scans.</p>
+
+    <form method="post" th:action="@{/register}" th:object="${doctor}">
+        <div class="mb-3">
+            <label class="form-label">Full name</label>
+            <input type="text" class="form-control" th:field="*{fullName}">
+            <div class="text-danger small" th:errors="*{fullName}"></div>
+        </div>
+        <div class="row mb-3">
+            <div class="col">
+                <label class="form-label">Specialty</label>
+                <input type="text" class="form-control" th:field="*{specialty}" placeholder="Radiology">
+            </div>
+            <div class="col">
+                <label class="form-label">Hospital</label>
+                <input type="text" class="form-control" th:field="*{hospital}" placeholder="St. Mary's">
+            </div>
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Email</label>
+            <input type="email" class="form-control" th:field="*{email}">
+            <div class="text-danger small" th:errors="*{email}"></div>
+            <div class="text-danger small" th:if="${emailError}" th:text="${emailError}"></div>
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Password</label>
+            <input type="password" class="form-control" th:field="*{password}">
+            <div class="text-danger small" th:errors="*{password}"></div>
+        </div>
+        <button type="submit" class="btn btn-success w-100">Create account</button>
+    </form>
+    <p class="text-center mt-3 small">Already have an account? <a th:href="@{/login}">Sign in</a></p>
+</div>
+</body>
+</html>
